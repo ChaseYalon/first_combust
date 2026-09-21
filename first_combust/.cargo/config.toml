@@ -1,0 +1,2 @@
+[env]
+NVCC_PREPEND_FLAGS = "-Xcompiler /Zc:preprocessor"
