@@ -254,9 +254,14 @@ fn run_predictor(
     team: usize,
     known: &[(usize, usize)],
 ) -> Result<(), Box<dyn std::error::Error>> {
-    assert_or_panic(env::var("TBA").is_ok(), "TBA key undefined");
+    let tba_key = env::var("TBA").map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "TBA key undefined. Set the TBA environment variable before running predictions.",
+        )
+    })?;
     let resp: serde_json::Value = ureq::get(&format!("https://www.thebluealliance.com/api/v3/event/{event_id}/rankings"))
-        .set("X-TBA-Auth-Key", env::var("TBA").expect("Missing TBA env var").as_str())
+        .set("X-TBA-Auth-Key", &tba_key)
         .call()?
         .into_json()?;
 
@@ -391,7 +396,7 @@ fn run_predictor(
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
 
-    let child = Command::new("./first_combust_eval.exe")
+    let child = Command::new("../first_combust/target/debug/first_combust.exe")
         .arg("--serve")
         .stdout(Stdio::null())
         .spawn()
