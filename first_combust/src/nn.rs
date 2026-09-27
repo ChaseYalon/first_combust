@@ -1172,6 +1172,24 @@ fn print_hyperparameters() {
     println!("=======================");
 }
 
+pub fn default_device() -> Device {
+    #[cfg(feature = "cuda")]
+    {
+        match Device::new_cuda(0) {
+            Ok(device) => device,
+            Err(err) => {
+                eprintln!("CUDA is not available: {err}\nUsing CPU");
+                Device::Cpu
+            }
+        }
+    }
+    #[cfg(not(feature = "cuda"))]
+    {
+        eprintln!("CUDA support is disabled; using CPU");
+        Device::Cpu
+    }
+}
+
 pub fn train_and_run_nn() -> anyhow::Result<()>{
     // CLI: no flags -> load weights only; --train -> train off matches.json and save;
     // --test -> evaluate on the held-out split. Flags may be combined (--train --test).
@@ -1218,15 +1236,7 @@ pub fn train_and_run_nn() -> anyhow::Result<()>{
             .then(a.event_key.cmp(&b.event_key))
             .then(a.match_number.cmp(&b.match_number))
     });
-    let gpu = match Device::new_cuda(0) {
-        Ok(device) => {
-            device
-        }
-        Err(e) => {
-            eprintln!("CUDA is NOT available: {}\nUsing CPU", e);
-            Device::Cpu
-        }
-    };
+    let gpu = default_device();
     let histories   = build_team_histories(&matches);
     let league_avgs = build_league_avgs(&matches);
     let (elo_snaps, _)      = compute_elo_snapshots(&matches);
@@ -1811,7 +1821,7 @@ struct Predictor {
 
 impl Predictor {
     fn load(matches_path: &str) -> anyhow::Result<Self> {
-        let gpu = Device::new_cuda(0).unwrap_or(Device::Cpu);
+        let gpu = default_device();
         let raw = std::fs::read_to_string(matches_path)?;
         let mut matches: Vec<Match> = serde_json::from_str(&raw)?;
         matches.sort_by(|a, b| a.competition_week.cmp(&b.competition_week)
