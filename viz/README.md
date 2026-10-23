@@ -24,6 +24,34 @@ Predictor is up on http://127.0.0.1:5113
 
 You then interact with FirstCombust through its prompt (`>`).
 
+## Evaluating a team's schedule (`--schedule`)
+
+The predictor binary can pull an event's match schedule straight from The Blue
+Alliance, keep only the matches a given team plays in, and predict each one.
+
+```console
+$ export TBA=<your TBA read key>
+$ cd first_combust
+$ cargo run --release -- --schedule
+Enter event code (e.g. 2026njmo): 2026njmo
+Enter team number (e.g. 1234): 1234
+
+Team 1234 at 2026njmo: 12 matches
+Qual 3     96 to 88 [Red]  (red [1234, 254, 118] vs blue [2056, 148, 33], red win 61%)
+```
+
+Output per match is `Red Score to Blue Score [Winning alliance]`, followed by
+the team numbers and red's win probability. Matches are listed quals first, then
+playoffs.
+
+- The schedule comes from the TBA v3 API (`/event/{code}/matches/simple`), which
+  serves JSON; TBA has no CSV endpoint.
+- The API key is read from the `TBA` environment variable (`TBA_AUTH_KEY` also
+  works) and sent as the `X-TBA-Auth-Key` header. It is never stored or logged.
+- Run it from the `first_combust/` directory so `matches.json`, the model and
+  `norm` files are found. Existing modes (`--serve`, `--train`, `--test`) are unchanged.
+- Unplayed matches work too: scores are predictions, not results.
+
 ## Commands
 
 | Command | Description |
