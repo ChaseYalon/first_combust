@@ -1209,6 +1209,11 @@ pub fn train_and_run_nn() -> anyhow::Result<()>{
         return serve(port, "matches.json");
     }
 
+    // --schedule: prompt for an event + team, pull the schedule from TBA, predict each match.
+    if args.iter().any(|a| a == "--schedule") {
+        return crate::schedule::run("matches.json");
+    }
+
     // --hyper: dump every tunable hyperparameter and its current value, then (if it was the only
     // flag) exit before doing any work.
     if do_hyper {
@@ -1804,7 +1809,7 @@ fn diagnose_blowout_misses(pred_win_vec: &[f32], test_meta: &[TestMeta], rel_mar
 
 struct Member { _vm: VarMap, net: MatchNet, norm: NormStats }
 
-struct Predictor {
+pub struct Predictor {
     gpu: Device,
     histories: HashMap<i32, TeamHistory>,
     lg: LeagueAvgs,
@@ -1820,7 +1825,7 @@ struct Predictor {
 }
 
 impl Predictor {
-    fn load(matches_path: &str) -> anyhow::Result<Self> {
+    pub fn load(matches_path: &str) -> anyhow::Result<Self> {
         let gpu = default_device();
         let raw = std::fs::read_to_string(matches_path)?;
         let mut matches: Vec<Match> = serde_json::from_str(&raw)?;
@@ -1861,7 +1866,7 @@ impl Predictor {
     }
 
     // (P(red wins), predicted red total, predicted blue total), ensemble mean.
-    fn predict(&self, red: [i32; 3], blue: [i32; 3]) -> anyhow::Result<(f32, f32, f32)> {
+    pub fn predict(&self, red: [i32; 3], blue: [i32; 3]) -> anyhow::Result<(f32, f32, f32)> {
         let g  = |m: &HashMap<i32, f32>, t: i32| *m.get(&t).unwrap_or(&0.0);
         let ge = |t: i32| *self.elo.get(&t).unwrap_or(&ELO_INIT);
         let elo_red  = [ge(red[0]),  ge(red[1]),  ge(red[2])];
